@@ -213,7 +213,7 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
     </form>
     <button class="mi" id="mRefresh" type="button">🔄 Tải lại danh sách</button>
     <button class="mi" id="mOut" type="button">🚪 Đăng xuất khỏi máy này</button>
-    <div class="ver">Nhật ký hiện trường · phiên bản <span id="ver"></span></div>
+    <div class="ver">Nhật ký hiện trường · <span id="ver"></span></div>
   </div>
 </dialog>
 
@@ -253,7 +253,7 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
 
 <script>
 'use strict';
-const APP_VERSION = '2026.12.04.2';
+const APP_VERSION = '2026.12.04.3';
 const SERVER_URL = 'https://script.google.com/macros/s/AKfycbzUtFN5dZLEk3EGkCq5LOxzYL-0jCtpYu22D3KhOxYcNjlJrUlQLhQ-nUsdHBp9MLjR/exec';   // link /exec của Apps Script (18. NhatKyHienTruong/Code.gs)
 const $ = id => document.getElementById(id);
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
@@ -274,7 +274,7 @@ const THU = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm',
 const dayName = s => { const [y, m, d] = s.split('-').map(Number); return THU[new Date(y, m - 1, d).getDay()] + ', ' + dmy(s); };
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function btn(txt, cls, fn) { const b = el('button', 'b ' + (cls || ''), txt); b.type = 'button'; if (fn) b.onclick = () => fn(b); return b; }
-$('ver').textContent = APP_VERSION;
+$('ver').textContent = 'App ' + APP_VERSION;
 
 /* ---------- IndexedDB: hàng chờ gửi ảnh (q) + ảnh nhỏ đã tải (t) ---------- */
 const idb = (() => {
@@ -801,6 +801,7 @@ if (!linked() && cfg.lastUser) $('lUser').value = cfg.lastUser;
 $('menu').onclick = () => {
   const m = me(); $('mWho').replaceChildren(el('b', '', '👤 ' + myName()), el('small', '', 'Tên đăng nhập: ' + m.username + ' · ' + (m.role || '')));
   $('mUsers').hidden = $('mOrg').hidden = !isAdmin(); $('oForm').hidden = true; openD($('mDlg'));
+  if (SERVER_URL) fetch(SERVER_URL).then(r => r.json()).then(j => { $('ver').textContent = 'App ' + APP_VERSION + ' · máy chủ ' + (j.version || '?'); }).catch(() => { });
 };
 $('mOrg').onclick = () => { $('oForm').hidden = !$('oForm').hidden; $('oOrg').value = org.org || ''; $('oPlace').value = org.place || ''; };
 $('oForm').onsubmit = async e => { e.preventDefault(); try { org = await call('saveOrg', [{ org: $('oOrg').value, place: $('oPlace').value }], $('oBtn')); store('nk.org', org); $('oForm').hidden = true; toast('Đã lưu thông tin đơn vị'); } catch (er) { toast(er.message); } };

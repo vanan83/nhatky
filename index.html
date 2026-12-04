@@ -89,7 +89,8 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
 .ver{color:var(--mu);font-size:12px;text-align:center;margin-top:14px}
 .who{background:var(--soft);border-radius:12px;padding:10px 12px;margin-bottom:6px}.who small{display:block;color:var(--mu)}
 .ubox{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px;margin:8px 0 12px}.ubox>b{display:block;margin-bottom:8px;color:var(--ac2)}
-.ck{display:flex;align-items:center;gap:8px;font-weight:600}.ck input{width:20px;height:20px}
+.ck{display:flex;align-items:center;gap:8px;font-weight:600}.ck input{width:20px;height:20px;flex:none}
+.ctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 12px;max-height:240px;overflow:auto;border:1.5px solid var(--bd);border-radius:12px;padding:8px 10px;margin-bottom:12px;background:var(--card)}.ctl .ck{font-weight:500;margin:0;padding:5px 0}
 .ur{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}.ur>div{flex:1 1 200px;min-width:0}.ur small{display:block;color:var(--mu)}.ur .b{padding:7px 10px;font-size:13.5px}.ur.off{opacity:.55}
 #toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:#2a1c14;color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;max-width:92vw;box-shadow:0 10px 24px -8px rgba(0,0,0,.5)}
 #toast button{border:0;background:var(--am);color:#3b2300;border-radius:8px;padding:4px 10px;font-weight:800}
@@ -211,6 +212,7 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
     <form id="oForm" class="ubox" hidden>
       <label>Tên đơn vị kiểm tra<textarea class="f" id="oOrg" maxlength="150" rows="2" style="min-height:0" autocomplete="off" placeholder="vd: CÔNG TY CP SBFC"></textarea></label>
       <p class="hint" style="margin-top:-8px">Tên dài app tự chia 2 dòng cân nhau. Muốn tự chọn chỗ ngắt thì xuống dòng (Enter) trong ô.</p>
+      <label class="ck" style="margin-bottom:12px"><input type="checkbox" id="oNoOrg"> Không ghi tên đơn vị (giám sát tư nhân) – Quốc hiệu căn giữa trang</label>
       <label>Nơi lập biên bản<input class="f" id="oPlace" maxlength="60" autocomplete="off" placeholder="vd: Đà Nẵng (trống: lấy theo địa chỉ công trình)"></label>
       <button class="b p w" id="oBtn" type="submit">💾 Lưu</button>
     </form>
@@ -245,9 +247,11 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
         <label>Tên hiển thị<input class="f" id="uDisp" required maxlength="40" placeholder="vd: KS. Nam"></label></div>
       <div class="row"><label>Vai trò<select class="f" id="uRole"><option>Thành viên</option><option>Quản trị</option></select></label>
         <label id="uPwL">Mật khẩu ban đầu<input class="f" id="uPw" maxlength="40" placeholder="Để trống = trùng tên đăng nhập"></label></div>
+      <div id="uCtBox"><div class="lbl">Công trình được xem <button class="b sm" id="uCtAll" type="button">Chọn / bỏ hết</button></div>
+        <div class="ctl" id="uCts"></div></div>
       <label class="ck" id="uActL" hidden><input type="checkbox" id="uAct" checked> Đang dùng (bỏ dấu = khoá tài khoản)</label>
       <div class="row"><button class="b p" id="uBtn" type="submit">➕ Thêm</button><button class="b" id="uCancel" type="button" hidden>Huỷ sửa</button></div>
-      <p class="hint" style="margin:8px 0 0"><b>Thành viên</b>: thêm công trình, chụp ảnh, lập biên bản, xoá ảnh mình chụp. <b>Quản trị</b>: thêm quản lý tài khoản, xoá công trình, sửa thông tin đơn vị.</p>
+      <p class="hint" style="margin:8px 0 0"><b>Thành viên</b>: chỉ thấy công trình được đánh dấu ở trên (và công trình tự tạo); chụp ảnh, lập biên bản, xoá ảnh mình chụp. <b>Quản trị</b>: thấy mọi công trình, quản lý tài khoản, xoá công trình, sửa thông tin đơn vị.</p>
     </form>
     <div id="uList"></div>
   </div>
@@ -256,7 +260,7 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
 
 <script>
 'use strict';
-const APP_VERSION = '2026.12.04.4';
+const APP_VERSION = '2026.12.04.6';
 const SERVER_URL = 'https://script.google.com/macros/s/AKfycbzUtFN5dZLEk3EGkCq5LOxzYL-0jCtpYu22D3KhOxYcNjlJrUlQLhQ-nUsdHBp9MLjR/exec';   // link /exec của Apps Script (18. NhatKyHienTruong/Code.gs)
 const $ = id => document.getElementById(id);
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
@@ -808,8 +812,8 @@ $('menu').onclick = () => {
   $('mUsers').hidden = $('mOrg').hidden = !isAdmin(); $('oForm').hidden = true; openD($('mDlg'));
   if (SERVER_URL) fetch(SERVER_URL).then(r => r.json()).then(j => { $('ver').textContent = 'App ' + APP_VERSION + ' · máy chủ ' + (j.version || '?'); }).catch(() => { });
 };
-$('mOrg').onclick = () => { $('oForm').hidden = !$('oForm').hidden; $('oOrg').value = org.org || ''; $('oPlace').value = org.place || ''; };
-$('oForm').onsubmit = async e => { e.preventDefault(); try { org = await call('saveOrg', [{ org: $('oOrg').value, place: $('oPlace').value }], $('oBtn')); store('nk.org', org); $('oForm').hidden = true; toast('Đã lưu thông tin đơn vị'); } catch (er) { toast(er.message); } };
+$('mOrg').onclick = () => { $('oForm').hidden = !$('oForm').hidden; $('oOrg').value = org.org || ''; $('oPlace').value = org.place || ''; $('oNoOrg').checked = !!org.noOrg; };
+$('oForm').onsubmit = async e => { e.preventDefault(); try { org = await call('saveOrg', [{ org: $('oOrg').value, place: $('oPlace').value, noOrg: $('oNoOrg').checked }], $('oBtn')); store('nk.org', org); $('oForm').hidden = true; toast('Đã lưu thông tin đơn vị'); } catch (er) { toast(er.message); } };
 $('mRefresh').onclick = async () => { try { await loadProjects($('mRefresh')); toast('Đã tải lại'); } catch (e) { toast(e.message); } };
 $('mOut').onclick = async () => {
   await loadQueue();
@@ -847,8 +851,18 @@ async function copy(s) {
   catch (e) { const t = el('textarea'); t.value = s; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); toast(ok ? 'Đã chép' : 'Máy không cho chép tự động'); }
 }
 function uErr(s) { $('uErr').textContent = s; $('uErr').hidden = !s; }
+/** danh sách công trình để đánh dấu cho thành viên */
+function uCts(sel) {
+  const on = new Set(sel || []);
+  const ls = projects.filter(c => !c.deleted).sort((a, b) => (a.status === 'Đã xong') - (b.status === 'Đã xong') || a.name.localeCompare(b.name, 'vi'));
+  $('uCts').replaceChildren(...(ls.length ? ls.map(c => { const l = el('label', 'ck'), i = el('input'); i.type = 'checkbox'; i.value = c.id; i.checked = on.has(c.id); l.append(i, (c.status === 'Đã xong' ? '✓ ' : '') + c.name); return l; }) : [el('span', 'hint', 'Chưa có công trình nào.')]));
+  uRoleSync();
+}
+function uRoleSync() { $('uCtBox').hidden = $('uRole').value === 'Quản trị'; }
+$('uRole').onchange = uRoleSync;
+$('uCtAll').onclick = () => { const cs = [...$('uCts').querySelectorAll('input')], on = cs.some(c => !c.checked); cs.forEach(c => { c.checked = on; }); };
 function uReset() {
-  uEdit = null; $('uForm').reset(); uErr(''); $('uName').readOnly = false; $('uPwL').hidden = false; $('uActL').hidden = true;
+  uEdit = null; $('uForm').reset(); uErr(''); uCts([]); $('uName').readOnly = false; $('uPwL').hidden = false; $('uActL').hidden = true;
   $('uHead').textContent = '➕ Thêm người'; $('uBtn').textContent = '➕ Thêm'; $('uCancel').hidden = true;
 }
 function uDraw(ls) {
@@ -856,9 +870,9 @@ function uDraw(ls) {
   $('uList').replaceChildren(...users.map(u => {
     const r = el('div', 'ur' + (u.active ? '' : ' off')), d = el('div');
     d.append(el('b', '', (u.role === 'Quản trị' ? '🛡️ ' : '👷 ') + (u.name || u.username) + (u.me ? ' (bạn)' : '')),
-      el('small', '', u.username + ' · ' + u.role + (u.active ? '' : ' · ĐÃ KHOÁ') + ' · ' + (u.lastLogin ? 'vào gần nhất ' + dmy(u.lastLogin) : 'chưa đăng nhập')));
+      el('small', '', u.username + ' · ' + u.role + (u.role === 'Quản trị' ? '' : ' · ' + (u.cts || []).length + ' công trình') + (u.active ? '' : ' · ĐÃ KHOÁ') + ' · ' + (u.lastLogin ? 'vào gần nhất ' + dmy(u.lastLogin) : 'chưa đăng nhập')));
     r.append(d);
-    r.append(btn('✏️', '', () => { uEdit = u; $('uName').value = u.username; $('uName').readOnly = true; $('uDisp').value = u.name; $('uRole').value = u.role; $('uAct').checked = u.active;
+    r.append(btn('✏️', '', () => { uEdit = u; $('uName').value = u.username; $('uName').readOnly = true; $('uDisp').value = u.name; $('uRole').value = u.role; $('uAct').checked = u.active; uCts(u.cts);
       $('uPwL').hidden = true; $('uActL').hidden = !!u.me; $('uHead').textContent = '✏️ Sửa: ' + u.username; $('uBtn').textContent = '💾 Lưu'; $('uCancel').hidden = false; uErr(''); $('uDisp').focus(); }));
     if (!u.me) {
       r.append(btn('📋 Sao chép', '', () => copy(invite(u))));
@@ -872,7 +886,8 @@ $('mUsers').onclick = async () => { uReset(); uDraw(users); openD($('uDlg')); tr
 $('uCancel').onclick = uReset;
 $('uForm').onsubmit = async e => {
   e.preventDefault(); uErr('');
-  const x = { username: $('uName').value.trim().toLowerCase(), name: $('uDisp').value.trim(), role: $('uRole').value, active: uEdit ? $('uAct').checked : true, password: $('uPw').value.trim(), isNew: !uEdit };
+  const x = { username: $('uName').value.trim().toLowerCase(), name: $('uDisp').value.trim(), role: $('uRole').value, active: uEdit ? $('uAct').checked : true, password: $('uPw').value.trim(), isNew: !uEdit,
+    cts: [...$('uCts').querySelectorAll('input:checked')].map(i => i.value) };
   try {
     uDraw(await call('saveUser', [x], $('uBtn')));
     if (uEdit) toast('Đã lưu'); else toast('Đã tạo tài khoản ' + x.username, '📋 Sao chép', () => copy(invite(x))); uReset();

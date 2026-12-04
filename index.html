@@ -60,7 +60,7 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
 .dh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--card);border-bottom:1px solid var(--bd)}
 .dh b{margin-right:auto;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.x{border:0;background:var(--soft);color:var(--ac2);border-radius:10px;padding:8px 12px;font-weight:700;flex:none}
 .db{padding:14px 16px 24px}
-.row{display:flex;gap:8px}.row>*{flex:1}
+.row{display:flex;flex-wrap:wrap;gap:0 10px}.row>*{flex:1 1 200px}
 .shoot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}
 .shoot button{border:0;border-radius:16px;padding:16px 8px;font-weight:800;font-size:17px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .shoot button span{font-size:30px;line-height:1.1}.shoot .cam{background:var(--ac2);color:#fff}.shoot .gal{background:var(--card);color:var(--ac2);border:1.5px solid var(--bd)}
@@ -185,6 +185,8 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
       <textarea class="f" id="bbContent" maxlength="20000" style="min-height:130px" placeholder="- Kiểm tra cốt thép dầm sàn tầng 2&#10;- …"></textarea></div>
     <div class="fld"><div class="lbl">Kết luận và kiến nghị <button class="b sm" id="bbMic2" type="button">🎤 Nói</button></div>
       <textarea class="f" id="bbConcl" maxlength="20000" placeholder="- Đồng ý cho đổ bê tông sàn tầng 2&#10;- Yêu cầu bổ sung…"></textarea></div>
+    <div class="row"><label>Người ký – đơn vị kiểm tra<input class="f" id="bbSign1" maxlength="100" autocomplete="off" placeholder="Để trống nếu ký tay"></label>
+      <label>Người ký – CĐT / thi công<input class="f" id="bbSign2" maxlength="100" autocomplete="off" placeholder="Để trống nếu ký tay"></label></div>
     <div class="lbl">Ảnh đưa vào biên bản <button class="b sm" id="bbAll" type="button">Chọn / bỏ hết</button></div>
     <div class="pick" id="bbPick"></div>
     <p class="hint" style="margin:8px 0 0" id="bbInfo"></p>
@@ -207,8 +209,9 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
     <button class="mi" id="mUsers" type="button" hidden>👥 Tài khoản <span>thêm người, đặt lại mật khẩu</span></button>
     <button class="mi" id="mOrg" type="button" hidden>🏢 Thông tin đơn vị <span>in ở đầu biên bản</span></button>
     <form id="oForm" class="ubox" hidden>
-      <label>Tên đơn vị kiểm tra<input class="f" id="oOrg" maxlength="150" placeholder="vd: CÔNG TY CP SBFC"></label>
-      <label>Nơi lập biên bản<input class="f" id="oPlace" maxlength="60" placeholder="vd: Vĩnh Phúc"></label>
+      <label>Tên đơn vị kiểm tra<textarea class="f" id="oOrg" maxlength="150" rows="2" style="min-height:0" autocomplete="off" placeholder="vd: CÔNG TY CP SBFC"></textarea></label>
+      <p class="hint" style="margin-top:-8px">Tên dài app tự chia 2 dòng cân nhau. Muốn tự chọn chỗ ngắt thì xuống dòng (Enter) trong ô.</p>
+      <label>Nơi lập biên bản<input class="f" id="oPlace" maxlength="60" autocomplete="off" placeholder="vd: Đà Nẵng (trống: lấy theo địa chỉ công trình)"></label>
       <button class="b p w" id="oBtn" type="submit">💾 Lưu</button>
     </form>
     <button class="mi" id="mRefresh" type="button">🔄 Tải lại danh sách</button>
@@ -253,7 +256,7 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
 
 <script>
 'use strict';
-const APP_VERSION = '2026.12.04.3';
+const APP_VERSION = '2026.12.04.4';
 const SERVER_URL = 'https://script.google.com/macros/s/AKfycbzUtFN5dZLEk3EGkCq5LOxzYL-0jCtpYu22D3KhOxYcNjlJrUlQLhQ-nUsdHBp9MLjR/exec';   // link /exec của Apps Script (18. NhatKyHienTruong/Code.gs)
 const $ = id => document.getElementById(id);
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
@@ -676,13 +679,15 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) pump
 
 /* ---------- biên bản ---------- */
 let bbDate = null;
-function bbVal() { return { weather: $('bbWeather').value, team: $('bbTeam').value, content: $('bbContent').value, conclusion: $('bbConcl').value }; }
+function bbVal() { return { weather: $('bbWeather').value, team: $('bbTeam').value, content: $('bbContent').value, conclusion: $('bbConcl').value, sign1: $('bbSign1').value, sign2: $('bbSign2').value }; }
 function dayList(dt) { return allPhotos().filter(p => p.date === dt).sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id)); }
 function openBb(dt) {
   bbDate = dt; const c = proj(), log = data.logs.find(l => l.date === dt), prev = data.logs.filter(l => l.date < dt && l.team).sort((a, b) => b.date.localeCompare(a.date))[0];
   $('bbHead').textContent = 'Biên bản ' + dmy(dt);
   $('bbWeather').value = log ? log.weather : ''; $('bbTeam').value = log ? log.team : c.team || (prev ? prev.team : '');
   $('bbContent').value = log ? log.content : ''; $('bbConcl').value = log ? log.conclusion : '';
+  const ps = data.logs.filter(l => l.date < dt && (l.sign1 || l.sign2)).sort((a, b) => b.date.localeCompare(a.date))[0];   // người ký: lấy theo biên bản trước
+  $('bbSign1').value = log ? log.sign1 || '' : ps ? ps.sign1 || '' : ''; $('bbSign2').value = log ? log.sign2 || '' : ps ? ps.sign2 || '' : '';
   $('bbPick').replaceChildren(); bbPhotos();
   openD($('bbDlg')); $('bbDlg').querySelector('.db').scrollTop = 0;
 }

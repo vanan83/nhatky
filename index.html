@@ -254,7 +254,7 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
 <script>
 'use strict';
 const APP_VERSION = '2026.12.04.1';
-const SERVER_URL = '';   // link /exec của Apps Script (18. NhatKyHienTruong/Code.gs)
+const SERVER_URL = 'https://script.google.com/macros/s/AKfycbzUtFN5dZLEk3EGkCq5LOxzYL-0jCtpYu22D3KhOxYcNjlJrUlQLhQ-nUsdHBp9MLjR/exec';   // link /exec của Apps Script (18. NhatKyHienTruong/Code.gs)
 const $ = id => document.getElementById(id);
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };

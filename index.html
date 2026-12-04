@@ -148,9 +148,9 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
       <div class="errm" id="fErr" hidden></div>
       <label>Tên công trình *<input class="f" id="fName" required maxlength="150" placeholder="vd: Nhà anh Hùng – Vĩnh Yên"></label>
       <label>Địa chỉ<input class="f" id="fAddr" maxlength="300" placeholder="Để trống: tự lấy theo vị trí ảnh đầu tiên"></label>
-      <label>Chủ đầu tư<input class="f" id="fOwner" maxlength="200" placeholder="vd: Ông Nguyễn Văn Hùng"></label>
-      <div class="row"><label>Giám sát<input class="f" id="fSup" maxlength="200" placeholder="vd: KS. Phạm Văn An"></label>
-        <label>Thi công<input class="f" id="fCon" maxlength="200" placeholder="vd: Ông Trần Văn B – CHT"></label></div>
+      <label>Chủ đầu tư<textarea class="f" rows="2" style="min-height:0;resize:none" id="fOwner" maxlength="200" placeholder="vd: Ông Nguyễn Văn Hùng&#10;(2 người thì xuống dòng)"></textarea></label>
+      <div class="row"><label>Giám sát<textarea class="f" rows="2" style="min-height:0;resize:none" id="fSup" maxlength="200" placeholder="vd: KS. Phạm Văn An"></textarea></label>
+        <label>Thi công<textarea class="f" rows="2" style="min-height:0;resize:none" id="fCon" maxlength="200" placeholder="vd: Ông Trần Văn B – CHT"></textarea></label></div>
       <label>Thành phần khác (nếu có)<textarea class="f" id="fTeam" maxlength="2000" style="min-height:64px" placeholder="- Ông Lê Văn C – Tư vấn thiết kế"></textarea></label>
       <p class="hint">Chủ đầu tư, Giám sát, Thi công tự điền vào <b>Thành phần tham gia</b> và <b>chỗ ký</b> của biên bản mỗi ngày (sửa được khi lập).</p>
       <label>Trạng thái<select class="f" id="fStatus"><option>Đang làm</option><option>Đã xong</option></select></label>
@@ -188,8 +188,8 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
       <textarea class="f" id="bbContent" maxlength="20000" style="min-height:130px" placeholder="- Kiểm tra cốt thép dầm sàn tầng 2&#10;- …"></textarea></div>
     <div class="fld"><div class="lbl">Kết luận và kiến nghị <button class="b sm" id="bbMic2" type="button">🎤 Nói</button></div>
       <textarea class="f" id="bbConcl" maxlength="20000" placeholder="- Đồng ý cho đổ bê tông sàn tầng 2&#10;- Yêu cầu bổ sung…"></textarea></div>
-    <div class="row"><label>Người ký – đơn vị kiểm tra<input class="f" id="bbSign1" maxlength="100" autocomplete="off" placeholder="Để trống nếu ký tay"></label>
-      <label>Người ký – CĐT / thi công<input class="f" id="bbSign2" maxlength="100" autocomplete="off" placeholder="Để trống nếu ký tay"></label></div>
+    <div class="row"><label>Người ký – đơn vị kiểm tra<textarea class="f" rows="2" style="min-height:0;resize:none" id="bbSign1" maxlength="200" placeholder="Để trống nếu ký tay"></textarea></label>
+      <label>Người ký – CĐT / thi công<textarea class="f" rows="2" style="min-height:0;resize:none" id="bbSign2" maxlength="200" placeholder="Để trống nếu ký tay"></textarea></label></div>
     <div class="lbl">Ảnh đưa vào biên bản <button class="b sm" id="bbAll" type="button">Chọn / bỏ hết</button></div>
     <div class="pick" id="bbPick"></div>
     <p class="hint" style="margin:8px 0 0" id="bbInfo"></p>
@@ -262,7 +262,7 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
 
 <script>
 'use strict';
-const APP_VERSION = '2026.12.04.7';
+const APP_VERSION = '2026.12.04.8';
 const SERVER_URL = 'https://script.google.com/macros/s/AKfycbzUtFN5dZLEk3EGkCq5LOxzYL-0jCtpYu22D3KhOxYcNjlJrUlQLhQ-nUsdHBp9MLjR/exec';   // link /exec của Apps Script (18. NhatKyHienTruong/Code.gs)
 const $ = id => document.getElementById(id);
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
@@ -415,7 +415,7 @@ function renderCt() {
   if (!cur) return;
   const c = proj(), ps = allPhotos();
   $('ctName').textContent = c.name || '';
-  $('ctInfo').textContent = [c.address && '📍 ' + c.address, c.owner && '👤 ' + c.owner, c.status === 'Đã xong' && '✓ Đã xong'].filter(Boolean).join(' · ') || 'Bấm ✏️ Sửa để thêm địa chỉ, chủ đầu tư, thành phần tham gia.';
+  $('ctInfo').textContent = [c.address && '📍 ' + c.address, c.owner && '👤 ' + c.owner.replace(/\s*\n\s*/g, ', '), c.status === 'Đã xong' && '✓ Đã xong'].filter(Boolean).join(' · ') || 'Bấm ✏️ Sửa để thêm địa chỉ, chủ đầu tư, thành phần tham gia.';
   const mine = queue.filter(x => x.ct === cur), bad = mine.filter(x => x.st === 'err');
   const qb = $('ctQ'); qb.replaceChildren();
   if (mine.length) {
@@ -686,7 +686,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) pump
 /* ---------- biên bản ---------- */
 let bbDate = null;
 /** thành phần tham gia mặc định: CĐT, giám sát, thi công + thành phần khác (giống teamOf_ ở máy chủ) */
-function teamOf(c) { return [c.owner && '- Chủ đầu tư: ' + c.owner, c.sup && '- Giám sát: ' + c.sup, c.con && '- Thi công: ' + c.con, c.team].filter(Boolean).join('\n'); }
+function teamOf(c) {
+  const ls = (v, t) => String(v || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(x => '- ' + t + ': ' + x);   // mỗi dòng một người
+  return [...ls(c.owner, 'Chủ đầu tư'), ...ls(c.sup, 'Giám sát'), ...ls(c.con, 'Thi công'), c.team].filter(Boolean).join('\n');
+}
 function bbVal() { return { weather: $('bbWeather').value, team: $('bbTeam').value, content: $('bbContent').value, conclusion: $('bbConcl').value, sign1: $('bbSign1').value, sign2: $('bbSign2').value }; }
 function dayList(dt) { return allPhotos().filter(p => p.date === dt).sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id)); }
 function openBb(dt) {

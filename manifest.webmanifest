@@ -1,0 +1,16 @@
+{
+ "name": "Nhật ký hiện trường",
+ "short_name": "Hiện trường",
+ "description": "Chụp ảnh công trường, ghi chú bằng giọng nói, tự đóng dấu ngày giờ – vị trí, xuất biên bản Word/PDF",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f6f4f1",
+ "theme_color": "#9a3412",
+ "lang": "vi",
+ "icons": [
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+ ]
+}

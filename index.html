@@ -58,7 +58,7 @@ dialog.big{width:min(980px,calc(100% - 24px));height:calc(100% - 24px);backgroun
 dialog::backdrop{background:rgba(20,10,5,.55)}
 @media(max-width:640px){dialog,dialog.big{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0;margin:0}}
 .dh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--card);border-bottom:1px solid var(--bd)}
-.dh b{margin-right:auto;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.x{border:0;background:var(--soft);color:var(--ac2);border-radius:10px;padding:8px 12px;font-weight:700;flex:none}
+.dh b{margin-right:auto;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.x{border:0;background:var(--ac2);color:#fff;border-radius:10px;padding:9px 16px;font-size:17px;font-weight:800;flex:none;box-shadow:0 2px 6px -2px rgba(0,0,0,.35)}.x:active{filter:brightness(.9)}
 .db{padding:14px 16px 24px}
 .row{display:flex;flex-wrap:wrap;gap:0 10px}.row>*{flex:1 1 200px}
 .shoot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}
@@ -262,7 +262,7 @@ dialog::backdrop{background:rgba(20,10,5,.55)}
 
 <script>
 'use strict';
-const APP_VERSION = '2026.12.04.8';
+const APP_VERSION = '2026.12.04.9';
 const SERVER_URL = 'https://script.google.com/macros/s/AKfycbzUtFN5dZLEk3EGkCq5LOxzYL-0jCtpYu22D3KhOxYcNjlJrUlQLhQ-nUsdHBp9MLjR/exec';   // link /exec của Apps Script (18. NhatKyHienTruong/Code.gs)
 const $ = id => document.getElementById(id);
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
